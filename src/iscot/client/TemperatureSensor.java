@@ -4,6 +4,7 @@ import java.awt.BorderLayout;
 import java.io.IOException;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 
 import iscot.client.gui.SensorControl;
 import iscot.enums.Areas;
@@ -16,7 +17,6 @@ public class TemperatureSensor {
         if (config == null) {
             return;
         }
-        Areas area = config.area();
 
         ServerConnection connection;
         try {
@@ -26,6 +26,10 @@ public class TemperatureSensor {
             return;
         }
 
+        SwingUtilities.invokeLater(() -> abrir(config.area(), connection));
+    }
+
+    private static void abrir(Areas area, ServerConnection connection) {
         JFrame janela = new JFrame("Temperatura em " + area + " [" + connection.getDeviceId() + "]");
         janela.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
@@ -34,14 +38,8 @@ public class TemperatureSensor {
 
         SensorControl sensorControl = new SensorControl("", "Temperatura - " + area, "ºC",
                 -10, 50, 1, 20,
-                valor -> {
-                    try {
-                        connection.send(new TemperatureSensorEvent(
-                                connection.getDeviceId(), area, (float) valor));
-                    } catch (IOException e) {
-                        System.err.println("[TemperatureSensor] Falha ao enviar evento: " + e.getMessage());
-                    }
-                });
+                valor -> connection.sendAsync(new TemperatureSensorEvent(
+                        connection.getDeviceId(), area, (float) valor)));
 
         painel.add(sensorControl, BorderLayout.CENTER);
         janela.setContentPane(painel);

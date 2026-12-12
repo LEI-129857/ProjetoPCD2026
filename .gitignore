@@ -6,5 +6,8 @@ bin/
 
 # IDE
 .zed/
+.idea/
+*.iml
 # EnunciadoProjeto
 projetoPCD2026_27.pdf
+fontes.txt

@@ -3,12 +3,16 @@ package iscot.client;
 import iscot.enums.Areas;
 import iscot.enums.Type;
 import iscot.events.Event;
+import iscot.events.ReceptionConfirmationMessage;
 import iscot.events.RegistrationEvent;
 
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
+import java.io.Serializable;
 import java.net.Socket;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
 /**
@@ -16,6 +20,12 @@ import java.util.function.Consumer;
  * registration handshake (phase 4) and event exchange (phase 5).
  */
 public class ServerConnection {
+
+    private static final ExecutorService ENVIO = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "envio-eventos");
+        t.setDaemon(true);
+        return t;
+    });
 
     private final String ip;
     private final int port;
@@ -55,8 +65,7 @@ public class ServerConnection {
         out.flush();
         in = new ObjectInputStream(socket.getInputStream());
 
-        RegistrationEvent registration = new RegistrationEvent(null, area, type);
-        send(registration);
+        send(new RegistrationEvent("", area, type));
 
         Object response = in.readObject();
         if (!(response instanceof String assignedId)) {
@@ -70,12 +79,25 @@ public class ServerConnection {
                 + " | Area: " + area);
     }
 
-    public synchronized void send(Event event) throws IOException {
+    public synchronized void send(Serializable mensagem) throws IOException {
         ensureConnected();
-        out.writeObject(event);
+        out.writeObject(mensagem);
         out.flush();
         out.reset(); // avoid ObjectOutputStream caching serialized object graphs
-        System.out.println("[ServerConnection] Evento enviado: " + event.getClass().getSimpleName());
+    }
+
+    /**
+     * Sends an event from a background thread, so callers on the Swing EDT never block
+     * on the network.
+     */
+    public void sendAsync(Serializable mensagem) {
+        ENVIO.submit(() -> {
+            try {
+                send(mensagem);
+            } catch (IOException e) {
+                System.err.println("[ServerConnection] Falha ao enviar evento: " + e.getMessage());
+            }
+        });
     }
 
     public Object receive() throws IOException, ClassNotFoundException {
@@ -96,7 +118,7 @@ public class ServerConnection {
                 while (isConnected()) {
                     Object received = in.readObject();
                     if (received instanceof Event event) {
-                        onEvent.accept(event);
+                        confirmarConsumo(event, onEvent);
                     } else {
                         System.err.println("[ServerConnection] Objeto ignorado: " + received);
                     }
@@ -111,6 +133,21 @@ public class ServerConnection {
         }, "ServerConnection-Receiver-" + deviceId);
         receiverThread.setDaemon(true);
         receiverThread.start();
+    }
+
+    /**
+     * Hands the event to the client code and reports the outcome back to the
+     * server, so the topic queue can move on to the next event.
+     */
+    private void confirmarConsumo(Event evento, Consumer<Event> onEvent) {
+        String estado = ReceptionConfirmationMessage.OK;
+        try {
+            onEvent.accept(evento);
+        } catch (RuntimeException e) {
+            estado = ReceptionConfirmationMessage.NOK;
+            System.err.println("[ServerConnection] Falha ao processar evento: " + e.getMessage());
+        }
+        sendAsync(new ReceptionConfirmationMessage(this.deviceId, estado));
     }
 
     public void startReceiving(Consumer<Event> onEvent) {
