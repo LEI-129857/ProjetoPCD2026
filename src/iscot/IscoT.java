@@ -3,6 +3,7 @@ package iscot;
 import iscot.client.Actuadores;
 import iscot.client.ClientArguments;
 import iscot.client.Decider;
+import iscot.client.JanelaDispositivo;
 import iscot.client.ServerConnection;
 import iscot.client.gui.SensorControl;
 import iscot.enums.Areas;
@@ -13,9 +14,7 @@ import iscot.events.HumiditySensorEvent;
 import iscot.events.LightSensorEvent;
 import iscot.events.TemperatureSensorEvent;
 
-import java.awt.GridLayout;
 import java.io.IOException;
-import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 
 public final class IscoT {
@@ -52,22 +51,21 @@ public final class IscoT {
     }
 
     private static void abrirSensores(Areas area, ServerConnection connection) {
-        JFrame janela = new JFrame("Sensores em " + area + " [" + connection.getDeviceId() + "]");
-        janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        janela.setLayout(new GridLayout(2, 2, 10, 10));
+        String[] nomes = {"Luz", "Temperatura", "Solo", "Humidade"};
+        String[] unidades = {"%", "ºC", "%", "%"};
+        double[] minimos = {0, -10, 0, 0};
+        double[] maximos = {100, 50, 100, 100};
+        double[] iniciais = {50, 20, 50, 50};
 
-        janela.add(new SensorControl("", "Luz - " + area, "%", 0, 100, 1, 50,
-                valor -> publicar(connection, "Luz", area, valor)));
-        janela.add(new SensorControl("", "Temperatura - " + area, "ºC", -10, 50, 1, 20,
-                valor -> publicar(connection, "Temperatura", area, valor)));
-        janela.add(new SensorControl("", "Solo - " + area, "%", 0, 100, 1, 50,
-                valor -> publicar(connection, "Solo", area, valor)));
-        janela.add(new SensorControl("", "Humidade - " + area, "%", 0, 100, 1, 50,
-                valor -> publicar(connection, "Humidade", area, valor)));
+        for (int i = 0; i < nomes.length; i++) {
+            String sensor = nomes[i];
+            SensorControl controlo = new SensorControl("", sensor + " - " + area, unidades[i],
+                    minimos[i], maximos[i], 1, iniciais[i],
+                    valor -> publicar(connection, sensor, area, valor));
 
-        janela.setLocation(600, 300);
-        janela.pack();
-        janela.setVisible(true);
+            JanelaDispositivo.abrir(sensor + " em " + area + " [" + connection.getDeviceId() + "]",
+                    controlo, 120 + i * 230, 220);
+        }
     }
 
     private static void publicar(ServerConnection connection, String sensor, Areas area, double valor) {
