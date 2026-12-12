@@ -4,12 +4,12 @@ import iscot.enums.AirConditioningMode;
 import iscot.events.AreaIrrigationOrderEvent;
 import iscot.events.AreaLightingOrderEvent;
 import iscot.events.AreaTemperatureOrderEvent;
+import iscot.events.AreaVentilationOrderEvent;
 import iscot.events.Event;
 import iscot.events.GroundMoistureSensorEvent;
+import iscot.events.HumiditySensorEvent;
 import iscot.events.LightSensorEvent;
 import iscot.events.TemperatureSensorEvent;
-
-import java.io.IOException;
 
 public class Decider extends Thread {
     private final CorretorMensagens table;
@@ -30,7 +30,7 @@ public class Decider extends Thread {
      */
     public Decider(ServerConnection connection) {
         this.table = new CorretorMensagens();
-        this.saida = new CorretorMensagens();
+        this.saida = null;
         this.deviceId = connection.getDeviceId();
         this.connection = connection;
 
@@ -52,16 +52,21 @@ public class Decider extends Thread {
                 if (event instanceof TemperatureSensorEvent e) {
                     if (e.getValue() > 30) {
                         enviarOrdem(new AreaTemperatureOrderEvent(deviceId, e.getArea(), AirConditioningMode.Frio));
+                        enviarOrdem(new AreaVentilationOrderEvent(deviceId, e.getArea(), true));
                     } else if (e.getValue() < 15) {
                         enviarOrdem(new AreaTemperatureOrderEvent(deviceId, e.getArea(), AirConditioningMode.Aquecimento));
+                        enviarOrdem(new AreaVentilationOrderEvent(deviceId, e.getArea(), false));
+                    } else {
+                        enviarOrdem(new AreaTemperatureOrderEvent(deviceId, e.getArea(), AirConditioningMode.Desligado));
+                        enviarOrdem(new AreaVentilationOrderEvent(deviceId, e.getArea(), false));
                     }
                 } else if (event instanceof LightSensorEvent e) {
-                    if (e.getValue() < 30) {
-                        enviarOrdem(new AreaLightingOrderEvent(deviceId, e.getArea(), true));
-                    }
+                    enviarOrdem(new AreaLightingOrderEvent(deviceId, e.getArea(), e.getValue() < 30));
                 } else if (event instanceof GroundMoistureSensorEvent e) {
-                    if (e.getValue() < 20) {
-                        enviarOrdem(new AreaIrrigationOrderEvent(deviceId, e.getArea(), true));
+                    enviarOrdem(new AreaIrrigationOrderEvent(deviceId, e.getArea(), e.getValue() < 20));
+                } else if (event instanceof HumiditySensorEvent e) {
+                    if (e.getValue() > 60) {
+                        enviarOrdem(new AreaVentilationOrderEvent(deviceId, e.getArea(), true));
                     }
                 }
             }
@@ -72,13 +77,10 @@ public class Decider extends Thread {
     }
 
     private void enviarOrdem(Event ordem) throws InterruptedException {
-        saida.put(ordem);
         if (connection != null) {
-            try {
-                connection.send(ordem);
-            } catch (IOException e) {
-                System.err.println("[Decider] Falha ao enviar ordem: " + e.getMessage());
-            }
+            connection.sendAsync(ordem);
+            return;
         }
+        saida.put(ordem);
     }
 }

@@ -1,8 +1,13 @@
 package iscot.events;
 
+import java.io.Serial;
+
 import iscot.enums.Areas;
 
 public class HighLevelOrderEvent extends Event {
+    @Serial
+    private static final long serialVersionUID = 1L;
+
 
     private final boolean actionOn;
 

@@ -4,6 +4,7 @@ import java.awt.BorderLayout;
 import java.io.IOException;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 
 import iscot.client.gui.VentilatorIcon;
 import iscot.enums.Areas;
@@ -33,6 +34,10 @@ public class Ventilator {
     }
 
     public static void abrir(Areas area, ServerConnection connection) {
+        SwingUtilities.invokeLater(() -> criarJanela(area, connection));
+    }
+
+    private static void criarJanela(Areas area, ServerConnection connection) {
         JFrame janela = new JFrame("Ventilador em " + area + " [" + connection.getDeviceId() + "]");
         janela.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 

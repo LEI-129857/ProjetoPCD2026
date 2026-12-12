@@ -3,6 +3,7 @@ package iscot.server;
 import iscot.enums.Areas;
 import iscot.enums.Type;
 import iscot.events.Event;
+import iscot.events.ReceptionConfirmationMessage;
 import iscot.events.RegistrationEvent;
 import java.io.IOException;
 import java.io.ObjectInputStream;
@@ -61,6 +62,8 @@ public class ClientHandler extends Thread {
                 Object recebido = in.readObject();
                 if (recebido instanceof Event evento) {
                     server.dispatch(this, evento);
+                } else if (recebido instanceof ReceptionConfirmationMessage confirmacao) {
+                    server.confirmarRececao(this, confirmacao);
                 } else {
                     System.err.println("[Handler] Objeto recebido nao e um Event: " + recebido);
                 }
@@ -83,6 +86,18 @@ public class ClientHandler extends Thread {
         } catch (IOException e) {
             closeConnection();
         }
+    }
+
+    public String getDeviceId() {
+        return deviceId;
+    }
+
+    public Areas getArea() {
+        return area;
+    }
+
+    public Type getTipo() {
+        return tipo;
     }
 
     private void closeConnection() {

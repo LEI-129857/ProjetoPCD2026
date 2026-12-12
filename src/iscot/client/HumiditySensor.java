@@ -4,6 +4,8 @@ import java.awt.BorderLayout;
 import java.io.IOException;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
+
 import iscot.client.gui.SensorControl;
 import iscot.enums.Areas;
 import iscot.events.HumiditySensorEvent;
@@ -15,7 +17,6 @@ public class HumiditySensor {
         if (config == null) {
             return;
         }
-        Areas area = config.area();
 
         ServerConnection connection;
         try {
@@ -25,6 +26,10 @@ public class HumiditySensor {
             return;
         }
 
+        SwingUtilities.invokeLater(() -> abrir(config.area(), connection));
+    }
+
+    private static void abrir(Areas area, ServerConnection connection) {
         JFrame janela = new JFrame("Humidade em " + area + " [" + connection.getDeviceId() + "]");
         janela.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
@@ -33,14 +38,8 @@ public class HumiditySensor {
 
         SensorControl sensorControl = new SensorControl("", "Humidade - " + area, "%",
                 0, 100, 1, 50,
-                valor -> {
-                    try {
-                        connection.send(new HumiditySensorEvent(
-                                connection.getDeviceId(), area, (float) valor));
-                    } catch (IOException e) {
-                        System.err.println("[HumiditySensor] Falha ao enviar evento: " + e.getMessage());
-                    }
-                });
+                valor -> connection.sendAsync(new HumiditySensorEvent(
+                        connection.getDeviceId(), area, (float) valor)));
 
         painel.add(sensorControl, BorderLayout.CENTER);
         janela.setContentPane(painel);

@@ -1,10 +1,15 @@
 package iscot.events;
 
+import java.io.Serial;
+
 import iscot.enums.Areas;
 import iscot.enums.Type;
 
 public class RegistrationEvent extends Event {
-    private Type type;
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+    private final Type type;
 
     public RegistrationEvent(String deviceId, Areas area, Type type) {
 
