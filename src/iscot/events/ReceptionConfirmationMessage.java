@@ -15,19 +15,34 @@ public class ReceptionConfirmationMessage implements Serializable {
     public static final String NOK = "NOK";
 
     private final String event = EVENTO;
+    private final long eventId;
     private final String deviceId;
     private final String status;
 
-    public ReceptionConfirmationMessage(String deviceId, String status) {
+    public ReceptionConfirmationMessage(long eventId, String deviceId, String status) {
         if (!OK.equals(status) && !NOK.equals(status)) {
             throw new IllegalArgumentException("Estado invalido: " + status);
         }
+        this.eventId = eventId;
         this.deviceId = deviceId;
         this.status = status;
     }
 
+    /**
+     * Confirmation without correlation identifier. Kept for compatibility with
+     * callers that only need the message shape; the TopicQueue only accepts
+     * confirmations whose eventId matches the event currently being delivered.
+     */
+    public ReceptionConfirmationMessage(String deviceId, String status) {
+        this(0L, deviceId, status);
+    }
+
     public String getEvent() {
         return event;
+    }
+
+    public long getEventId() {
+        return eventId;
     }
 
     public String getDeviceId() {
@@ -41,6 +56,7 @@ public class ReceptionConfirmationMessage implements Serializable {
     @Override
     public String toString() {
         return "ReceptionConfirmationMessage{event=" + event
+                + ", eventId=" + eventId
                 + ", deviceId=" + deviceId
                 + ", status=" + status + "}";
     }
