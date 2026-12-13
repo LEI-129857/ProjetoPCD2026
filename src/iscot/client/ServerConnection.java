@@ -147,7 +147,7 @@ public class ServerConnection {
             estado = ReceptionConfirmationMessage.NOK;
             System.err.println("[ServerConnection] Falha ao processar evento: " + e.getMessage());
         }
-        sendAsync(new ReceptionConfirmationMessage(this.deviceId, estado));
+        sendAsync(new ReceptionConfirmationMessage(evento.getEventId(), this.deviceId, estado));
     }
 
     public void startReceiving(Consumer<Event> onEvent) {

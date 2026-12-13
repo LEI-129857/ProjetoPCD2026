@@ -10,6 +10,7 @@ public abstract class Event implements Serializable {
 
     private final String deviceId;
     private final Areas area;
+    private long eventId;
 
     public Event(String deviceId, Areas area) {
         this.deviceId = deviceId;
@@ -22,5 +23,18 @@ public abstract class Event implements Serializable {
 
     public Areas getArea() {
         return area;
+    }
+
+    /**
+     * Correlation identifier assigned by the server when the event is queued.
+     * Clients echo it back in the consumption confirmation so the server can
+     * tell which event each confirmation refers to.
+     */
+    public long getEventId() {
+        return eventId;
+    }
+
+    public void setEventId(long eventId) {
+        this.eventId = eventId;
     }
 }

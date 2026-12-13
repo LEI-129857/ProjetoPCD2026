@@ -23,6 +23,7 @@ public class IscoTServer {
 
     private final int port;
     private int nextDeviceId = 1;
+    private long nextEventId = 1;
 
     private final Map<Areas, List<ClientHandler>> decidersByArea = new HashMap<>();
     private final Map<Areas, List<ClientHandler>> actuatorsByArea = new HashMap<>();
@@ -35,6 +36,10 @@ public class IscoTServer {
 
     public synchronized String generateUniqueDeviceId() {
         return "DEV-" + PREFIXO_ARRANQUE + "-" + (nextDeviceId++);
+    }
+
+    public synchronized long generateEventId() {
+        return nextEventId++;
     }
 
     private Map<Areas, List<ClientHandler>> tabelaDoTipo(Type tipo) {
@@ -126,6 +131,7 @@ public class IscoTServer {
             return;
         }
 
+        evento.setEventId(generateEventId());
         String origemId = origem == null ? null : origem.getDeviceId();
         fila(topico, evento.getArea()).publicar(evento, origemId);
     }
@@ -157,7 +163,7 @@ public class IscoTServer {
                     + " de " + deviceId + " para " + topico + "/" + cliente.getArea());
         }
 
-        fila.confirmar(deviceId);
+        fila.confirmar(confirmacao.getEventId(), deviceId, confirmacao.getStatus());
     }
 
     public void start() {
