@@ -1,6 +1,7 @@
 package iscot.client;
 
 import iscot.enums.AirConditioningMode;
+import iscot.enums.Type;
 import iscot.events.AreaIrrigationOrderEvent;
 import iscot.events.AreaLightingOrderEvent;
 import iscot.events.AreaTemperatureOrderEvent;
@@ -11,11 +12,42 @@ import iscot.events.HumiditySensorEvent;
 import iscot.events.LightSensorEvent;
 import iscot.events.TemperatureSensorEvent;
 
+import java.io.IOException;
+
 public class Decider extends Thread {
     private final CorretorMensagens table;
     private final CorretorMensagens saida;
     private final String deviceId;
     private final ServerConnection connection;
+
+    public static void main(String[] args) {
+        ClientArguments config = ClientArguments.parse(args, "iscot.client.Decider");
+        if (config == null) {
+            return;
+        }
+        if (config.type() != Type.DECIDER) {
+            System.err.println("[Decider] Tipo de dispositivo invalido: esperado DECIDER, recebido " + config.type());
+            return;
+        }
+
+        ServerConnection connection;
+        try {
+            connection = ServerConnection.connect(config);
+        } catch (IOException | ClassNotFoundException e) {
+            System.err.println("[Decider] Falha na ligacao inicial: " + e.getMessage());
+            return;
+        }
+
+        Decider decisor = new Decider(connection);
+        decisor.setName("Decisor-" + connection.getDeviceId());
+        decisor.start();
+        System.out.println("[Decider] Decisor ligado ao servidor com deviceId=" + connection.getDeviceId());
+        try {
+            decisor.join();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
 
     public Decider(CorretorMensagens table, CorretorMensagens saida, String deviceId) {
         this.table = table;
@@ -67,6 +99,8 @@ public class Decider extends Thread {
                 } else if (event instanceof HumiditySensorEvent e) {
                     if (e.getValue() > 60) {
                         enviarOrdem(new AreaVentilationOrderEvent(deviceId, e.getArea(), true));
+                    } else if (e.getValue() < 30) {
+                        enviarOrdem(new AreaVentilationOrderEvent(deviceId, e.getArea(), false));
                     }
                 }
             }

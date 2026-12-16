@@ -1,13 +1,11 @@
 package iscot.client;
 
-import java.awt.BorderLayout;
 import java.io.IOException;
-import javax.swing.JFrame;
-import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
 import iscot.client.gui.SensorControl;
 import iscot.enums.Areas;
+import iscot.enums.Type;
 import iscot.events.TemperatureSensorEvent;
 
 public class TemperatureSensor {
@@ -15,6 +13,10 @@ public class TemperatureSensor {
     public static void main(String[] args) {
         ClientArguments config = ClientArguments.parse(args, "iscot.client.TemperatureSensor");
         if (config == null) {
+            return;
+        }
+        if (config.type() != Type.SENSOR) {
+            System.err.println("[TemperatureSensor] Tipo de dispositivo invalido: esperado SENSOR, recebido " + config.type());
             return;
         }
 
@@ -26,25 +28,18 @@ public class TemperatureSensor {
             return;
         }
 
-        SwingUtilities.invokeLater(() -> abrir(config.area(), connection));
+        abrir(config.area(), connection);
     }
 
-    private static void abrir(Areas area, ServerConnection connection) {
-        JFrame janela = new JFrame("Temperatura em " + area + " [" + connection.getDeviceId() + "]");
-        janela.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+    public static void abrir(Areas area, ServerConnection connection) {
+        SwingUtilities.invokeLater(() -> {
+            SensorControl sensorControl = new SensorControl("", "Temperatura - " + area, "ºC",
+                    -10, 50, 1, 20,
+                    valor -> connection.sendAsync(new TemperatureSensorEvent(
+                            connection.getDeviceId(), area, (float) valor)));
 
-        JPanel painel = new JPanel();
-        painel.setLayout(new BorderLayout());
-
-        SensorControl sensorControl = new SensorControl("", "Temperatura - " + area, "ºC",
-                -10, 50, 1, 20,
-                valor -> connection.sendAsync(new TemperatureSensorEvent(
-                        connection.getDeviceId(), area, (float) valor)));
-
-        painel.add(sensorControl, BorderLayout.CENTER);
-        janela.setContentPane(painel);
-        janela.setLocation(600, 400);
-        janela.pack();
-        janela.setVisible(true);
+            JanelaDispositivo.abrir("Temperatura em " + area + " [" + connection.getDeviceId() + "]",
+                    sensorControl, 350, 220);
+        });
     }
 }
