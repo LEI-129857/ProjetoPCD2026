@@ -83,7 +83,7 @@ public class ServerConnection {
         ensureConnected();
         out.writeObject(mensagem);
         out.flush();
-        out.reset(); // avoid ObjectOutputStream caching serialized object graphs
+        out.reset();
     }
 
     /**
